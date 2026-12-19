@@ -9,8 +9,6 @@ on:
       - 'scripts/minify-web.py'
       - 'scripts/minify_web_assets.py'
       - 'tests/*.test.mjs'
-      - 'tests/clipboard-harness.mjs'
-      - 'tests/input-harness.mjs'
       - 'tests/web_smoke.py'
       - 'tests/e2e/smoke/cdp.py'
       - 'tests/e2e/smoke/web_harness.py'
@@ -100,7 +98,7 @@ jobs:
                 linux=true
                 macos=true
                 ;;
-              tests/*.test.mjs|tests/clipboard-harness.mjs|tests/input-harness.mjs|tests/web_smoke.py|tests/e2e/smoke/*)
+              tests/*.test.mjs|tests/web_smoke.py|tests/e2e/smoke/*)
                 web=true
                 ;;
               tailrtc/*)

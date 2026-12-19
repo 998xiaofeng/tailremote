@@ -212,6 +212,50 @@ jobs:
           ctest --test-dir build-linux-asan --output-on-failure \
             -R "^(test_proc|test_tailhttp_guards|test_wol|test_capture_fit|test_input_keymap|test_input_xkb|test_transfer_pacer|test_update_check|test_panel_browser|test_local_auth|test_serve_error_log|test_tailscale|test_tailscale_proxy_peer|test_transfer_sanitize|test_vaapi_hevc_geom|test_vdisp_lifecycle|test_wl_displays|test_wl_input_output|test_wl_panel_csd)$"
 
+  build-linux-deb:
+    name: Linux Host Build, Tests & .deb (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install Debian/Ubuntu build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build pkg-config \
+            libwayland-dev wayland-protocols libpipewire-0.3-dev \
+            libssl-dev libsystemd-dev libx264-dev libopenh264-7 \
+            libxkbcommon0 python3 dpkg-dev binutils
+
+      - name: Build and test Linux host
+        run: |
+          cmake -S linux -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux --parallel
+          ctest --test-dir build-linux --output-on-failure
+
+      - name: Package and verify .deb
+        run: |
+          ldd build-linux/tailremote
+          ./linux/packaging/deb/build-deb.sh \
+            --binary build-linux/tailremote \
+            --version 0.0.0-ci \
+            --arch "${{ matrix.arch }}" \
+            --out-dir dist
+          DEB="dist/tailremote_0.0.0-ci_${{ matrix.arch }}.deb"
+          dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB"
+
   macos-tests:
     name: macOS HostHTTPServerTests
     needs: changes

@@ -441,6 +441,44 @@ void drawRotateIcon(float cx, float cy, COLORREF color) {
     theme.drawingTarget()->DrawLine(endPt, wing2, br.Get(), sw, st.Get());
 }
 
+void drawLockIcon(float cx, float cy, COLORREF color) {
+    auto br = makeBrush(color);
+    auto st = roundStroke();
+    float sw = std::max(1.35f, pxf(1.5f));
+    float bodyW = pxf(11.0f), bodyH = pxf(8.0f);
+    float shackleW = pxf(7.0f), shackleH = pxf(5.0f);
+    float bodyTop = cy - pxf(1.0f);
+    float bodyL = cx - bodyW * 0.5f;
+    // Lock body (rounded rectangle).
+    theme.drawingTarget()->DrawRoundedRectangle(
+        D2D1::RoundedRect(D2D1::RectF(bodyL, bodyTop, bodyL + bodyW, bodyTop + bodyH), pxf(1.6f), pxf(1.6f)),
+        br.Get(), sw, st.Get());
+    // Shackle (arc above the body).
+    if (theme.d2dFactory) {
+        ComPtr<ID2D1PathGeometry> geom;
+        ComPtr<ID2D1GeometrySink> sink;
+        if (SUCCEEDED(theme.d2dFactory->CreatePathGeometry(&geom)) && SUCCEEDED(geom->Open(&sink))) {
+            D2D1_POINT_2F a = D2D1::Point2F(cx - shackleW * 0.5f, bodyTop);
+            D2D1_POINT_2F b = D2D1::Point2F(cx + shackleW * 0.5f, bodyTop);
+            sink->BeginFigure(a, D2D1_FIGURE_BEGIN_HOLLOW);
+            sink->AddArc(D2D1::ArcSegment(b, D2D1::SizeF(shackleW * 0.5f, shackleH), 0.0f,
+                                          D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->EndFigure(D2D1_FIGURE_END_OPEN);
+            if (SUCCEEDED(sink->Close())) {
+                theme.drawingTarget()->DrawGeometry(geom.Get(), br.Get(), sw, st.Get());
+                return;
+            }
+        }
+    }
+    // Fallback: three-segment square shackle.
+    theme.drawingTarget()->DrawLine(D2D1::Point2F(cx - shackleW * 0.5f, bodyTop),
+                                    D2D1::Point2F(cx - shackleW * 0.5f, bodyTop - shackleH), br.Get(), sw, st.Get());
+    theme.drawingTarget()->DrawLine(D2D1::Point2F(cx - shackleW * 0.5f, bodyTop - shackleH),
+                                    D2D1::Point2F(cx + shackleW * 0.5f, bodyTop - shackleH), br.Get(), sw, st.Get());
+    theme.drawingTarget()->DrawLine(D2D1::Point2F(cx + shackleW * 0.5f, bodyTop - shackleH),
+                                    D2D1::Point2F(cx + shackleW * 0.5f, bodyTop), br.Get(), sw, st.Get());
+}
+
 void drawUpdateArrowCircle(float cx, float cy, float r, COLORREF circleColor, COLORREF arrowColor) {
     auto cbr = makeBrush(circleColor);
     theme.drawingTarget()->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), r, r), cbr.Get());

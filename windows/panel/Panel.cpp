@@ -485,6 +485,9 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
     wc.lpfnWndProc = whitelistProc;
     wc.lpszClassName = whitelistClass;
     RegisterClassW(&wc);
+    wc.lpfnWndProc = passwordProc;
+    wc.lpszClassName = passwordClass;
+    RegisterClassW(&wc);
     dpi = GetDpiForSystem();
     readScale();
     int frameX = GetSystemMetricsForDpi(SM_CXFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
@@ -544,6 +547,12 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
             DestroyWindow(whitelistWindow);
             continue;
         }
+        if (passwordWindow && (msg.hwnd == passwordWindow || IsChild(passwordWindow, msg.hwnd))) {
+            if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE && !dialogs.passwordSaving) {
+                DestroyWindow(passwordWindow);
+                continue;
+            }
+        }
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_F5) {
             refresh();
             beginDiscovery();
@@ -551,7 +560,8 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
         }
         if (!(portWindow && IsDialogMessageW(portWindow, &msg)) &&
             !(vddWindow && IsDialogMessageW(vddWindow, &msg)) &&
-            !(whitelistWindow && IsDialogMessageW(whitelistWindow, &msg))) {
+            !(whitelistWindow && IsDialogMessageW(whitelistWindow, &msg)) &&
+            !(passwordWindow && IsDialogMessageW(passwordWindow, &msg))) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

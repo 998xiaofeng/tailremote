@@ -60,7 +60,7 @@ std::wstring nameFor(int id) {
     case WinMinBtn:    return L"Minimize";
     case WinCloseBtn:  return L"Close";
     case DirToggle:    return T(tv::i18n::Key::DirectCardTitle);
-    case DirResetBtn:  return T(tv::i18n::Key::DirectRotateTooltip);
+    case DirResetBtn:  return T(tv::i18n::Key::PasswordTitle);
     default: break;
     }
     if (id >= FirstPeer && size_t(id - FirstPeer) < peers.size()) {

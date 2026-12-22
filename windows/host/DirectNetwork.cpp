@@ -344,11 +344,31 @@ std::string directBaseURL(const std::string& ip, uint16_t port) {
     return "http://" + ip + ":" + std::to_string(port);
 }
 
+// Percent-encode a user-defined password for use as a single URL query value.
+// Unreserved bytes are kept; everything else becomes %XX (space -> %20).
+static std::string urlEncodeComponent(std::string_view value) {
+    static constexpr char kHex[] = "0123456789ABCDEF";
+    std::string out;
+    out.reserve(value.size());
+    for (unsigned char c : value) {
+        const bool unreserved = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                                (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~';
+        if (unreserved) {
+            out.push_back(static_cast<char>(c));
+        } else {
+            out.push_back('%');
+            out.push_back(kHex[c >> 4]);
+            out.push_back(kHex[c & 0x0F]);
+        }
+    }
+    return out;
+}
+
 std::string directShareURL(const std::string& ip, uint16_t port, const std::string& token) {
     if (isShortDirectToken(token)) {
         return "http://" + ip + ":" + std::to_string(port) + "/t/" + token;
     }
-    return "http://" + ip + ":" + std::to_string(port) + "/?token=" + token;
+    return "http://" + ip + ":" + std::to_string(port) + "/?token=" + urlEncodeComponent(token);
 }
 
 std::string directQRURL(const std::string& ip, uint16_t port, const std::string& token) {

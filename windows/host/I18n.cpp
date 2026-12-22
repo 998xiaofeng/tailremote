@@ -146,6 +146,11 @@ constexpr char kEnBlob[] =
     "Save\0"
     "Cancel\0"
     "Invalid rule: {rule}\0"
+    "Set Access Password\0"
+    "Set a fixed password for remote connections. Leave the current value as-is to keep it. Any non-empty text is accepted.\0"
+    "Save\0"
+    "Cancel\0"
+    "Password cannot be empty.\0"
     "Enabled, but no active network connection was found.\0"
     "Could not load devices. Press F5 to try again.\0"
     "The clipboard is busy. Please try again.\0"
@@ -253,7 +258,12 @@ constexpr char kZhHansBlob[] =
     "仅允许下列 IP 连接。每行一条，支持 IPv4、IPv6 和 CIDR。留空则拒绝所有远程 IP。\0"
     "保存\0"
     "取消\0"
-    "无效规则：{rule}\0";
+    "无效规则：{rule}\0"
+    "设置访问密码\0"
+    "设置远程连接使用的固定密码。保留当前值即可不改动，任意非空内容均可。\0"
+    "保存\0"
+    "取消\0"
+    "密码不能为空。\0";
 
 constexpr char kZhHantBlob[] =
     "TailRemote\0"
@@ -348,7 +358,12 @@ constexpr char kZhHantBlob[] =
     "僅允許下列 IP 連線。每行一筆，支援 IPv4、IPv6 與 CIDR。留空則拒絕所有遠端 IP。\0"
     "儲存\0"
     "取消\0"
-    "無效規則：{rule}\0";
+    "無效規則：{rule}\0"
+    "設定存取密碼\0"
+    "設定遠端連線使用的固定密碼。保留目前值即可不變更，任意非空白內容均可。\0"
+    "儲存\0"
+    "取消\0"
+    "密碼不能為空。\0";
 
 constexpr char kJaBlob[] =
     "TailRemote\0"
@@ -443,7 +458,12 @@ constexpr char kJaBlob[] =
     "これらの IP のみ接続できます。1 行に 1 つ、IPv4 / IPv6 / CIDR に対応。空欄の場合はすべてのリモート IP を拒否します。\0"
     "保存\0"
     "キャンセル\0"
-    "無効なルール: {rule}\0";
+    "無効なルール: {rule}\0"
+    "アクセスパスワードを設定\0"
+    "リモート接続に使用する固定パスワードを設定します。現在の値をそのままにすると変更されません。空でない文字列なら何でも使用できます。\0"
+    "保存\0"
+    "キャンセル\0"
+    "パスワードを空にすることはできません。\0";
 
 constexpr char kKoBlob[] =
     "TailRemote\0"
@@ -538,7 +558,12 @@ constexpr char kKoBlob[] =
     "다음 IP만 연결할 수 있습니다. 한 줄에 하나, IPv4/IPv6/CIDR 지원. 비워 두면 모든 원격 IP를 거부합니다.\0"
     "저장\0"
     "취소\0"
-    "잘못된 규칙: {rule}\0";
+    "잘못된 규칙: {rule}\0"
+    "액세스 비밀번호 설정\0"
+    "원격 연결에 사용할 고정 비밀번호를 설정합니다. 현재 값을 그대로 두면 변경되지 않습니다. 비어 있지 않은 텍스트면 모두 허용됩니다.\0"
+    "저장\0"
+    "취소\0"
+    "비밀번호는 비워 둘 수 없습니다.\0";
 
 constexpr char kDeBlob[] =
     "TailRemote\0"
@@ -633,7 +658,12 @@ constexpr char kDeBlob[] =
     "Nur diese IPs dürfen verbinden. Eine pro Zeile; IPv4, IPv6 und CIDR werden unterstützt. Leer lassen, um alle entfernten IPs abzulehnen.\0"
     "Speichern\0"
     "Abbrechen\0"
-    "Ungültige Regel: {rule}\0";
+    "Ungültige Regel: {rule}\0"
+    "Zugriffspasswort festlegen\0"
+    "Legen Sie ein festes Passwort für Remote-Verbindungen fest. Leer lassen Sie den aktuellen Wert, um ihn zu behalten. Jeder nicht leere Text ist akzeptiert.\0"
+    "Speichern\0"
+    "Abbrechen\0"
+    "Das Passwort darf nicht leer sein.\0";
 
 constexpr char kFrBlob[] =
     "TailRemote\0"
@@ -728,7 +758,12 @@ constexpr char kFrBlob[] =
     "Seules ces IP peuvent se connecter. Une par ligne ; IPv4, IPv6 et CIDR pris en charge. Laissez vide pour refuser toutes les IP distantes.\0"
     "Enregistrer\0"
     "Annuler\0"
-    "Règle invalide : {rule}\0";
+    "Règle invalide : {rule}\0"
+    "Définir le mot de passe d’accès\0"
+    "Définissez un mot de passe fixe pour les connexions distantes. Laissez la valeur actuelle pour la conserver. Tout texte non vide est accepté.\0"
+    "Enregistrer\0"
+    "Annuler\0"
+    "Le mot de passe ne peut pas être vide.\0";
 
 constexpr char kEsBlob[] =
     "TailRemote\0"
@@ -823,7 +858,12 @@ constexpr char kEsBlob[] =
     "Solo estas IP pueden conectarse. Una por línea; se admiten IPv4, IPv6 y CIDR. Deje vacío para denegar todas las IP remotas.\0"
     "Guardar\0"
     "Cancelar\0"
-    "Regla no válida: {rule}\0";
+    "Regla no válida: {rule}\0"
+    "Establecer contraseña de acceso\0"
+    "Establezca una contraseña fija para las conexiones remotas. Deje el valor actual para conservarlo. Se acepta cualquier texto no vacío.\0"
+    "Guardar\0"
+    "Cancelar\0"
+    "La contraseña no puede estar vacía.\0";
 
 constexpr char kPtBlob[] =
     "TailRemote\0"
@@ -918,7 +958,12 @@ constexpr char kPtBlob[] =
     "Apenas estes IPs podem conectar. Um por linha; IPv4, IPv6 e CIDR suportados. Deixe vazio para negar todos os IPs remotos.\0"
     "Salvar\0"
     "Cancelar\0"
-    "Regra inválida: {rule}\0";
+    "Regra inválida: {rule}\0"
+    "Definir palavra-passe de acesso\0"
+    "Defina uma palavra-passe fixa para ligações remotas. Deixe o valor atual para o manter. Qualquer texto não vazio é aceite.\0"
+    "Salvar\0"
+    "Cancelar\0"
+    "A palavra-passe não pode estar vazia.\0";
 
 struct LocaleBlob {
     const char* data;

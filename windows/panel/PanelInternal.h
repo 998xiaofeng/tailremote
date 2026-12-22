@@ -45,6 +45,7 @@ constexpr wchar_t mainClass[] = L"TailRemote.NativePanel";
 constexpr wchar_t portClass[] = L"TailRemote.PortPopover";
 constexpr wchar_t vddClass[] = L"TailRemote.VddDialog";
 constexpr wchar_t whitelistClass[] = L"TailRemote.WhitelistDialog";
+constexpr wchar_t passwordClass[] = L"TailRemote.PasswordDialog";
 
 
 constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_APP + 3, directDone = WM_APP + 4,
@@ -80,6 +81,7 @@ enum ID {
 enum PortPopID { PortEdit = 151, PortApply = 152 };
 enum VddID { VddInstall = 301, VddCancel = 302 };
 enum WhitelistID { WlEnable = 401, WlEdit = 402, WlSave = 403, WlCancel = 404 };
+enum PasswordID { PwEdit = 501, PwSave = 502, PwCancel = 503 };
 
 enum class ShareTab { Tailscale, Direct };
 
@@ -136,6 +138,11 @@ struct DialogState {
     HFONT whitelistMonoFont = nullptr;
     bool whitelistEnabled = false, whitelistSaving = false;
     std::wstring whitelistError;
+
+    HWND passwordWindow = nullptr, passwordEdit = nullptr, passwordSaveBtn = nullptr,
+         passwordCancelBtn = nullptr;
+    bool passwordSaving = false;
+    std::wstring passwordError;
 };
 
 extern ThemeState theme;
@@ -179,6 +186,7 @@ void drawCheckIcon(float cx, float cy, COLORREF color);
 void drawArrowUpRight(float cx, float cy, COLORREF color);
 void drawCheckbox(float x, float y, float size, bool checked, bool hot, bool enabled);
 void drawRotateIcon(float cx, float cy, COLORREF color);
+void drawLockIcon(float cx, float cy, COLORREF color);
 void drawUpdateArrowCircle(float cx, float cy, float r, COLORREF circleColor, COLORREF arrowColor);
 void drawUpdateProgressRing(float cx, float cy, float r, bool determinate, float progress, float spinDeg,
                             COLORREF trackColor, COLORREF arcColor);
@@ -204,6 +212,8 @@ LRESULT CALLBACK vddProc(HWND w, UINT msg, WPARAM a, LPARAM b);
 void openVddDialog();
 LRESULT CALLBACK whitelistProc(HWND w, UINT msg, WPARAM a, LPARAM b);
 void openWhitelistDialog();
+LRESULT CALLBACK passwordProc(HWND w, UINT msg, WPARAM a, LPARAM b);
+void openPasswordDialog();
 void startUpdateCheck(bool manual);
 void promptAvailableUpdate();
 void startUpdateInstall();

@@ -352,7 +352,7 @@ void render(bool forceLayout) {
         updateTooltipText(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockTooltip));
         updateTooltipText(DirPortPill, T(tv::i18n::Key::DirectPortTooltip));
         updateTooltipText(DirWhitelistBtn, T(tv::i18n::Key::WhitelistTitle));
-        updateTooltipText(DirResetBtn, T(tv::i18n::Key::DirectRotateTooltip));
+        updateTooltipText(DirResetBtn, T(tv::i18n::Key::PasswordTitle));
         needLayout = true;
     }
 

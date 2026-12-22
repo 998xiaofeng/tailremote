@@ -123,7 +123,7 @@ static void drawControl(int id) {
         COLORREF fill = !enabled ? bg : pressed ? tint : hot ? btnHover : card;
         COLORREF edge = !enabled ? line : hot ? muted : line;
         fillRoundRect(0.0f, 0.0f, float(bw), float(bh), pxf(8.0f), fill, edge, 1.0f, 1.0f);
-        drawRotateIcon(float(bw) * 0.5f, float(bh) * 0.5f, enabled ? ink : muted);
+        drawLockIcon(float(bw) * 0.5f, float(bh) * 0.5f + pxf(1.5f), enabled ? ink : muted);
     } else if (id == StatusLabel) {
         auto text = controls[StatusLabel].text;
         float tw = measureTextWidth(text, fmtSemiBold.Get());

@@ -211,6 +211,19 @@ inline std::optional<std::wstring> updateDirect(const std::string &payload) {
         return wide(err.empty() ? "host request failed" : err);
     return std::nullopt;
 }
+// Fixed access password (local management API only).
+inline std::optional<std::wstring> fetchPassword() {
+    auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 2000, 2000, 2000, 4000);
+    if (!conn) return std::nullopt;
+    auto doc = request(conn, L"/api/password");
+    if (!doc || !doc.root().isObject()) return std::nullopt;
+    return wide(doc.root().str("password"));
+}
+inline std::optional<std::wstring> postPassword(const std::string &password) {
+    auto body = tv::MutJsonDoc::object();
+    body.root().set("setPassword", password);
+    return updateDirect(body.dump());
+}
 inline std::optional<tv::JsonDoc> fetchHostUpdateState() {
     auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 1500, 1500, 1500, 3000);
     if (!conn) return std::nullopt;

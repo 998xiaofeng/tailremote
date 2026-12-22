@@ -133,6 +133,13 @@ enum class Key {
     WhitelistCancelBtn,
     WhitelistInvalidRule,
 
+    // Fixed access password (LAN-only hardened build)
+    PasswordTitle,
+    PasswordHint,
+    PasswordSaveBtn,
+    PasswordCancelBtn,
+    PasswordEmpty,
+
     // English-only technical errors (non-English tables omit these and fall back to kEn)
     DirectStatusNoInterface,
     DevicesLoadFailed,

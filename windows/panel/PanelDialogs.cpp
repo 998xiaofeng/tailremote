@@ -760,6 +760,226 @@ void openWhitelistDialog() {
         WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN, x, y, w, h, mainWindow, nullptr, GetModuleHandleW(nullptr), nullptr);
 }
 
+// --- Fixed Access Password Dialog ---
+
+static void paintPasswordDialog(HWND w) {
+    ensureD2D();
+    PAINTSTRUCT ps{};
+    HDC dc = BeginPaint(w, &ps);
+    RECT cr{};
+    GetClientRect(w, &cr);
+    int cw = std::max(1L, cr.right), ch = std::max(1L, cr.bottom);
+    HDC mem = CreateCompatibleDC(dc);
+    HBITMAP bmp = CreateCompatibleBitmap(dc, cw, ch);
+    auto oldBmp = SelectObject(mem, bmp);
+
+    if (theme.d2dRT) {
+        RECT lr{0, 0, cw, ch};
+        theme.d2dRT->BindDC(mem, &lr);
+        theme.d2dRT->BeginDraw();
+        theme.d2dRT->SetTransform(D2D1::Matrix3x2F::Identity());
+        theme.d2dRT->Clear(d2dColor(theme.card));
+        auto edgeBr = makeBrush(theme.line, theme.highContrast ? 1.0f : theme.darkMode ? 0.85f : 1.0f);
+        theme.d2dRT->DrawRectangle(D2D1::RectF(0.5f, 0.5f, float(cw) - 0.5f, float(ch) - 0.5f), edgeBr.Get(), 1.0f);
+
+        float pad = pxf(20.0f);
+        drawText(T(tv::i18n::Key::PasswordTitle), theme.fmtHost.Get(), pad, pxf(14.0f),
+                 float(cw) - pad * 2.0f, pxf(22.0f), theme.ink);
+        auto hint = T(tv::i18n::Key::PasswordHint);
+        ComPtr<IDWriteTextLayout> hintLayout;
+        if (theme.fmtSmall && theme.dwFactory &&
+            SUCCEEDED(theme.dwFactory->CreateTextLayout(hint.c_str(), UINT32(hint.size()), theme.fmtSmall.Get(),
+                                                        float(cw) - pad * 2.0f, pxf(40.0f), &hintLayout))) {
+            hintLayout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
+            hintLayout->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, pxf(15.5f), pxf(11.0f));
+            auto br = makeBrush(theme.muted);
+            theme.d2dRT->DrawTextLayout(D2D1::Point2F(pad, pxf(40.0f)), hintLayout.Get(), br.Get(),
+                                        D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        }
+        if (!dialogs.passwordError.empty()) {
+            drawText(dialogs.passwordError, theme.fmtSmall.Get(), pad, pxf(154.0f),
+                     float(cw) - pad * 2.0f, pxf(16.0f), RGB(224, 68, 62));
+        }
+        theme.d2dRT->EndDraw();
+    }
+    BitBlt(dc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);
+    SelectObject(mem, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+    EndPaint(w, &ps);
+}
+
+static void drawPasswordButton(const DRAWITEMSTRUCT &d) {
+    ensureD2D();
+    if (!theme.d2dRT) return;
+    RECT r = d.rcItem;
+    int bw = std::max(1L, r.right - r.left), bh = std::max(1L, r.bottom - r.top);
+    HDC mem = CreateCompatibleDC(d.hDC);
+    HBITMAP bmp = CreateCompatibleBitmap(d.hDC, bw, bh);
+    auto oldBmp = SelectObject(mem, bmp);
+    RECT lr{0, 0, bw, bh};
+    theme.d2dRT->BindDC(mem, &lr);
+    theme.d2dRT->BeginDraw();
+    theme.d2dRT->SetTransform(D2D1::Matrix3x2F::Identity());
+    theme.d2dRT->Clear(d2dColor(theme.card));
+    bool primary = (d.CtlID == PwSave);
+    bool hot = (d.hwndItem == hotButton);
+    bool pressed = (d.itemState & ODS_SELECTED) != 0;
+    bool enabled = !(d.itemState & ODS_DISABLED);
+    COLORREF fg = !enabled ? theme.muted : primary ? theme.accentText : theme.ink;
+    if (primary && enabled) {
+        COLORREF topC = pressed ? RGB(32, 96, 212) : hot ? RGB(48, 120, 242) : RGB(45, 117, 240);
+        COLORREF botC = pressed ? RGB(40, 106, 224) : hot ? RGB(66, 138, 252) : RGB(58, 130, 246);
+        fillGradientButton(0.0f, 0.0f, float(bw), float(bh), pxf(8.0f), topC, botC, pressed ? 0.08f : 0.16f);
+    } else {
+        COLORREF fill = !enabled ? theme.bg : pressed ? theme.tint : hot ? theme.btnHover : theme.bg;
+        COLORREF edge = !enabled ? theme.line : hot ? theme.muted : theme.line;
+        fillRoundRect(0.0f, 0.0f, float(bw), float(bh), pxf(8.0f), fill, edge, 1.0f, 1.0f);
+    }
+    drawText(getText(d.hwndItem), theme.fmtSemiBold.Get(), 0.0f, 0.0f, float(bw), float(bh), fg,
+             DWRITE_TEXT_ALIGNMENT_CENTER);
+    theme.d2dRT->EndDraw();
+    BitBlt(d.hDC, r.left, r.top, bw, bh, mem, 0, 0, SRCCOPY);
+    if ((d.itemState & ODS_FOCUS) && !(d.itemState & ODS_NOFOCUSRECT)) {
+        RECT f = r;
+        InflateRect(&f, -px(4), -px(4));
+        DrawFocusRect(d.hDC, &f);
+    }
+    SelectObject(mem, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+static void layoutPasswordControls(HWND w, int s) {
+    auto dpx = [s](int n) { return MulDiv(n, s * theme.textScale, 9600); };
+    HFONT nextFont = CreateFontW(-dpx(13), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                 OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, DEFAULT_PITCH,
+                                 L"Consolas");
+    if (nextFont) SendMessageW(dialogs.passwordEdit, WM_SETFONT, (WPARAM)nextFont, TRUE);
+    RECT cr{};
+    GetClientRect(w, &cr);
+    int cw = cr.right;
+    int pad = dpx(20), btnH = dpx(30), gap = dpx(8);
+    int saveW = dpx(80), cancelW = dpx(80);
+    int btnY = cr.bottom - pad - btnH;
+    if (dialogs.passwordEdit)
+        MoveWindow(dialogs.passwordEdit, pad, dpx(88), cw - pad * 2, dpx(34), TRUE);
+    if (dialogs.passwordSaveBtn)
+        MoveWindow(dialogs.passwordSaveBtn, cw - pad - saveW, btnY, saveW, btnH, TRUE);
+    if (dialogs.passwordCancelBtn)
+        MoveWindow(dialogs.passwordCancelBtn, cw - pad - saveW - gap - cancelW, btnY, cancelW, btnH, TRUE);
+    InvalidateRect(w, nullptr, TRUE);
+}
+
+static void applyPasswordFromDialog(HWND w) {
+    if (dialogs.passwordSaving) return;
+    std::wstring pw = getText(dialogs.passwordEdit);
+    if (pw.empty()) {
+        dialogs.passwordError = T(tv::i18n::Key::PasswordEmpty);
+        InvalidateRect(w, nullptr, FALSE);
+        return;
+    }
+    dialogs.passwordSaving = true;
+    auto err = postPassword(tv::i18n::toUtf8(pw));
+    dialogs.passwordSaving = false;
+    if (err) {
+        dialogs.passwordError = *err;
+        InvalidateRect(w, nullptr, FALSE);
+        return;
+    }
+    dialogs.passwordError.clear();
+    DestroyWindow(w);
+    render();
+}
+
+LRESULT CALLBACK passwordProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
+    switch (msg) {
+    case WM_CREATE: {
+        applyPopoverDwmStyle(w);
+        dialogs.passwordError.clear();
+        dialogs.passwordSaving = false;
+        std::wstring current;
+        if (auto pw = fetchPassword()) current = *pw;
+        else dialogs.passwordError = L"Could not load password";
+        dialogs.passwordEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", current.c_str(),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+            0, 0, 1, 1, w, (HMENU)(INT_PTR)PwEdit, GetModuleHandleW(nullptr), nullptr);
+        dialogs.passwordCancelBtn = CreateWindowExW(0, L"BUTTON", T(tv::i18n::Key::PasswordCancelBtn).c_str(),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 1, 1, w, (HMENU)(INT_PTR)PwCancel,
+            GetModuleHandleW(nullptr), nullptr);
+        dialogs.passwordSaveBtn = CreateWindowExW(0, L"BUTTON", T(tv::i18n::Key::PasswordSaveBtn).c_str(),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 0, 0, 1, 1, w, (HMENU)(INT_PTR)PwSave,
+            GetModuleHandleW(nullptr), nullptr);
+        SetWindowSubclass(dialogs.passwordCancelBtn, hoverProc, 1, 0);
+        SetWindowSubclass(dialogs.passwordSaveBtn, hoverProc, 1, 0);
+        layoutPasswordControls(w, GetDpiForWindow(w));
+        SetFocus(dialogs.passwordEdit);
+        SendMessageW(dialogs.passwordEdit, EM_SETSEL, 0, -1);
+        return 0;
+    }
+    case WM_SIZE:
+        layoutPasswordControls(w, GetDpiForWindow(w));
+        return 0;
+    case WM_DPICHANGED: {
+        auto r = reinterpret_cast<const RECT *>(b);
+        SetWindowPos(w, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER);
+        layoutPasswordControls(w, HIWORD(a));
+        return 0;
+    }
+    case WM_CTLCOLOREDIT: {
+        SetBkColor((HDC)a, theme.bg);
+        SetTextColor((HDC)a, theme.ink);
+        return (LRESULT)theme.surfaceBrush;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        paintPasswordDialog(w);
+        return 0;
+    case WM_DRAWITEM:
+        drawPasswordButton(*(DRAWITEMSTRUCT *)b);
+        return TRUE;
+    case WM_COMMAND: {
+        int id = LOWORD(a), code = HIWORD(a);
+        if (code != BN_CLICKED) break;
+        if (id == PwCancel) { DestroyWindow(w); return 0; }
+        if (id == PwSave) { applyPasswordFromDialog(w); return 0; }
+        break;
+    }
+    case WM_NCHITTEST: {
+        LRESULT hit = DefWindowProcW(w, msg, a, b);
+        return hit == HTCLIENT ? HTCAPTION : hit;
+    }
+    case WM_CLOSE:
+        DestroyWindow(w);
+        return 0;
+    case WM_DESTROY:
+        dialogs.passwordEdit = nullptr;
+        dialogs.passwordSaveBtn = nullptr;
+        dialogs.passwordCancelBtn = nullptr;
+        dialogs.passwordWindow = nullptr;
+        return 0;
+    }
+    return DefWindowProcW(w, msg, a, b);
+}
+
+void openPasswordDialog() {
+    if (dialogs.passwordWindow) {
+        SetForegroundWindow(dialogs.passwordWindow);
+        return;
+    }
+    RECT r{};
+    GetWindowRect(mainWindow, &r);
+    MONITORINFO mi{sizeof mi};
+    GetMonitorInfoW(MonitorFromWindow(mainWindow, MONITOR_DEFAULTTONEAREST), &mi);
+    int w = std::min<int>(px(400), mi.rcWork.right - mi.rcWork.left);
+    int h = std::min<int>(px(200), mi.rcWork.bottom - mi.rcWork.top);
+    int x = std::clamp<int>((r.left + r.right - w) / 2, mi.rcWork.left, mi.rcWork.right - w);
+    int y = std::clamp<int>((r.top + r.bottom - h) / 2, mi.rcWork.top, mi.rcWork.bottom - h);
+    dialogs.passwordWindow = CreateWindowExW(WS_EX_TOOLWINDOW, passwordClass, L"",
+        WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN, x, y, w, h, mainWindow, nullptr, GetModuleHandleW(nullptr), nullptr);
+}
+
 // --- Software Update ---
 
 void startUpdateCheck(bool manual) {

@@ -616,9 +616,7 @@ void activate(int id) {
         return;
     }
     case DirResetBtn: {
-        auto doc = tv::MutJsonDoc::object();
-        doc.root().set("rotateToken", true);
-        sendDirectAction(doc.dump());
+        openPasswordDialog();
         return;
     }
     case Login: {

@@ -90,7 +90,7 @@ void printHelp() {
         "  tailremote update                  Check for updates and install if available\n"
         "  tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
         "  tailremote direct off              Disable Direct Network listener\n"
-        "  tailremote direct rotate-token     Generate a new Direct Network passcode\n"
+        "  tailremote direct set-password <P> Set a fixed Direct Network access password\n"
         "  tailremote display add [--width W] [--height H] [--hidpi]\n"
         "                                     Create or resize the virtual display\n"
         "  tailremote display remove          Remove the virtual display\n"
@@ -192,13 +192,13 @@ std::optional<int> intFlag(const std::string& name, const std::vector<std::strin
 
 int runDirect(const std::vector<std::string>& args) {
     if (args.size() < 3) {
-        return fail("Usage: tailremote direct on [--port N] | off | rotate-token");
+        return fail("Usage: tailremote direct on [--port N] | off | set-password <P>");
     }
     const std::string& action = args[2];
     auto payloadDoc = MutJsonDoc::object();
     std::optional<bool> setEnabled;
     std::optional<int> setPort;
-    bool rotateToken = false;
+    std::optional<std::string> setPassword;
     if (action == "on") {
         setEnabled = true;
         payloadDoc.root().set("enabled", true);
@@ -209,9 +209,16 @@ int runDirect(const std::vector<std::string>& args) {
     } else if (action == "off") {
         setEnabled = false;
         payloadDoc.root().set("enabled", false);
+    } else if (action == "set-password") {
+        if (args.size() < 4)
+            return fail("Usage: tailremote direct set-password <P>");
+        setPassword = args[3];
+        if (setPassword->empty())
+            return fail("Password cannot be empty.");
+        payloadDoc.root().set("setPassword", *setPassword);
     } else if (action == "rotate-token") {
-        rotateToken = true;
-        payloadDoc.root().set("rotateToken", true);
+        // Backward-compatible alias: no random generation in this build.
+        return fail("rotate-token is disabled; use 'direct set-password <P>' instead.");
     } else {
         return fail("Unknown direct subcommand: " + action);
     }
@@ -231,11 +238,7 @@ int runDirect(const std::vector<std::string>& args) {
                 return fail("Direct port must be between 1024 and 65535 (excluding 7443 and 17581).");
             cfg.port = static_cast<uint16_t>(*setPort);
         }
-        if (rotateToken || (cfg.enabled && cfg.token.empty())) {
-            std::string tokErr;
-            cfg.token = generateDirectToken(&tokErr);
-            if (cfg.token.empty()) return fail(tokErr.empty() ? "Failed to generate random token" : tokErr);
-        }
+        if (setPassword) cfg.token = *setPassword;
         std::string saveErr;
         if (!saveDirectConfig(cfg, &saveErr)) {
             return fail(saveErr.empty() ? "Could not save Direct Network settings." : saveErr);

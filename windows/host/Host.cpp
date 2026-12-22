@@ -157,10 +157,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     state.web = std::move(web);
     state.directCfg = test ? DirectConfig{} : loadDirectConfig();
     globalIpWhitelist().refresh(); // load LAN allow-list before any listener starts
-    if (!test && state.directCfg.enabled && state.directCfg.token.empty()) {
-        state.directCfg.token = generateDirectToken();
-        if (!state.directCfg.token.empty()) saveDirectConfig(state.directCfg);
-    }
+    // LAN-only hardened build: the access password is never generated randomly.
+    // An existing password (including a legacy short code) is preserved for
+    // backward compatibility; a fresh install stays empty until the user sets
+    // their own fixed password through the Panel.
     state.restorePending = state.physicalModes;
 
     http::Server server;
@@ -483,6 +483,15 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         outDoc.root().set("ok", true);
         reply(res, outDoc);
     });
+    // Read the current fixed access password (local management API only).
+    // Used by the Panel password dialog to prefill the current value.
+    server.Get("/api/password", [&](const Req& r, Res& res) {
+        if (!state.local(r) || test) return replyError(res, "Local settings required", 403);
+        std::lock_guard lock(mutex);
+        auto outDoc = MutJsonDoc::object();
+        outDoc.root().set("password", directCfg.token);
+        reply(res, outDoc);
+    });
     // Runtime IP allow-list management (local management API only).
     server.Get("/api/whitelist", [&](const Req& r, Res& res) {
         if (!state.local(r) || test) return replyError(res, "Local settings required", 403);
@@ -539,10 +548,17 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                     return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7443 and 17581).", 400);
                 next.port = static_cast<uint16_t>(p);
             }
-            if (body.boolean("rotateToken", false) || (next.enabled && next.token.empty())) {
-                std::string tokErr;
-                next.token = generateDirectToken(&tokErr);
-                if (next.token.empty()) return replyError(res, tokErr.empty() ? "Failed to generate random token" : tokErr, 500);
+            // Fixed user-defined access password. Random generation has been removed
+            // in this LAN-only build: the password is whatever the user sets here.
+            // Any non-empty string is accepted (no length/character restriction).
+            if (body.contains("setPassword")) {
+                auto pv = body["setPassword"];
+                if (!pv.isString())
+                    return replyError(res, "Password must be a string.", 400);
+                std::string pw = pv.str();
+                if (pw.empty())
+                    return replyError(res, "Password cannot be empty.", 400);
+                next.token = std::move(pw);
             }
             const bool revokeDirect = (!next.enabled && prev.enabled) || (next.token != prev.token);
             std::string applyErr;

@@ -139,16 +139,14 @@ class HTTPContract(unittest.TestCase):
         if port: fields['port'] = port
         # This build removed random passcode generation; the password is always
         # explicitly set. Map the legacy rotateToken test helper to a fresh fixed
-        # password, and give fresh enables a deterministic test password.
+        # password. Port-only changes keep the existing password.
         if fields.pop('rotateToken', False):
             fields['setPassword'] = 'rotated-' + str(uuid.uuid4())
-        elif fields.get('enabled', True) and 'setPassword' not in fields:
-            fields['setPassword'] = 'test-' + str(uuid.uuid4())
         result = self.post('/api/direct', json.dumps(fields).encode())
         self.assertEqual(result[0], 200, result)
         return json.loads(result[2])
     def enable(self):
-        p = unused_port(); cfg = self.direct(p)
+        p = unused_port(); cfg = self.direct(p, setPassword='test-' + str(uuid.uuid4()))
         self.wait(lambda: self.request(port=p)[0] == 200)
         return p, cfg['token']
     def upload(self, name, body, chunked=False, **kw):

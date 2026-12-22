@@ -13,6 +13,7 @@
 #include "HttpClient.h"
 #include "I18n.h"
 #include "Json.h"
+#include "OfflineMode.h"
 #include "SettingsStore.h"
 #include "SmallContainers.h"
 #include "Tailnet.h"
@@ -81,6 +82,12 @@ struct WsaGuard {
 
 bool relayWakeHttp(const std::string& dns, std::string_view mac, std::string_view broadcast,
                    std::string& viaOut, std::string& errOut) {
+    // LAN-only build: never relay Wake-on-LAN over the Tailscale network.
+    if (offline::enabled()) {
+        offline::noteBlocked("wol-relay:" + dns);
+        errOut = "Cross-network Wake-on-LAN relay is disabled in this build.";
+        return false;
+    }
     if (dns.empty() || dns.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") != std::string::npos) {
         errOut = "Invalid relay host name.";
         return false;

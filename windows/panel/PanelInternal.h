@@ -44,6 +44,7 @@ using Microsoft::WRL::ComPtr;
 constexpr wchar_t mainClass[] = L"TailRemote.NativePanel";
 constexpr wchar_t portClass[] = L"TailRemote.PortPopover";
 constexpr wchar_t vddClass[] = L"TailRemote.VddDialog";
+constexpr wchar_t whitelistClass[] = L"TailRemote.WhitelistDialog";
 
 
 constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_APP + 3, directDone = WM_APP + 4,
@@ -72,11 +73,13 @@ enum ID {
     TsOpenConsole = 31,
     TsCopyAiBtn = 32,
     DirCopyAiBtn = 33,
+    DirWhitelistBtn = 34,
     StatusLabel, SectionLabel, HostLabel, HintLabel, DirectTitle, DirectSubtitle, NoInterface,
     PeersTitle, EmptyLabel, FirstPeer
 };
 enum PortPopID { PortEdit = 151, PortApply = 152 };
 enum VddID { VddInstall = 301, VddCancel = 302 };
+enum WhitelistID { WlEnable = 401, WlEdit = 402, WlSave = 403, WlCancel = 404 };
 
 enum class ShareTab { Tailscale, Direct };
 
@@ -127,6 +130,12 @@ struct DialogState {
 
     HWND vddWindow = nullptr, vddStatusLbl = nullptr, vddInstallBtn = nullptr, vddCancelBtn = nullptr;
     bool vddBusy = false;
+
+    HWND whitelistWindow = nullptr, whitelistEdit = nullptr, whitelistEnableBtn = nullptr,
+         whitelistSaveBtn = nullptr, whitelistCancelBtn = nullptr;
+    HFONT whitelistMonoFont = nullptr;
+    bool whitelistEnabled = false, whitelistSaving = false;
+    std::wstring whitelistError;
 };
 
 extern ThemeState theme;
@@ -193,6 +202,8 @@ void openPortPopover();
 void applyPortFromPopover();
 LRESULT CALLBACK vddProc(HWND w, UINT msg, WPARAM a, LPARAM b);
 void openVddDialog();
+LRESULT CALLBACK whitelistProc(HWND w, UINT msg, WPARAM a, LPARAM b);
+void openWhitelistDialog();
 void startUpdateCheck(bool manual);
 void promptAvailableUpdate();
 void startUpdateInstall();

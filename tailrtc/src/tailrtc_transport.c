@@ -641,6 +641,21 @@ static void *io_thread_main(void *arg)
                     continue;
                 }
 
+                /* Optional peer allow-list gate (IP layer). Drop any datagram whose
+                 * normalized source address is not permitted by the host. */
+                if (rtc->config.allow_peer_ip) {
+                    char ipbuf[INET6_ADDRSTRLEN] = {0};
+                    const void *src = (from.ss_family == AF_INET6)
+                        ? (const void *)&((const struct sockaddr_in6 *)&from)->sin6_addr
+                        : (const void *)&((const struct sockaddr_in *)&from)->sin_addr;
+                    if (inet_ntop(from.ss_family, src, ipbuf, sizeof(ipbuf)) == NULL) {
+                        continue;
+                    }
+                    if (!rtc->config.allow_peer_ip(rtc->config.user_data, ipbuf)) {
+                        continue;
+                    }
+                }
+
                 tailrtc_pkt_kind_t kind = tailrtc_demux_packet(rx_buf, (size_t)n);
                 if (kind == TAILRTC_PKT_STUN) {
                     if (handle_rx_stun(rtc, rx_buf, (size_t)n, &from, from_len)) {

@@ -1,4 +1,5 @@
 #include "VirtualDisplay.h"
+#include "OfflineMode.h"
 #include "HttpClient.h"
 #include "I18n.h"
 #include "ProtectedFs.h"
@@ -145,6 +146,7 @@ DriverSpec mergeRemoteDriverManifest(const DriverSpec& pinned, std::string_view 
 
 DriverSpec resolveDriverSpec() {
     auto spec = pinnedDriverSpec();
+    if (offline::enabled()) return spec; // LAN-only build: skip the online manifest fetch
     std::string body;
     if (httpGetString(updater::kManifestUrl, body, 3000)) {
         spec = mergeRemoteDriverManifest(spec, body);

@@ -439,6 +439,15 @@ void Server::serve(SOCKET s, std::string peer, int port) {
         res.stopFlag = &stopping_;
         int status = headers(input, req);
         if (!status) break;
+        // IP allow-list gate (Direct Network listener only). Checked before any
+        // body read or route dispatch using the real TCP peer address.
+        if (status == 200 && ipGate && !ipGate(req.remote_addr)) {
+            res.status = 403;
+            res.set_content("{\"error\":\"Access denied: your IP is not in the allow-list.\"}", "application/json");
+            respond(s, res, req.method == "HEAD", true);
+            lingerClose(s);
+            break;
+        }
         bool chunked = req.has_header("transfer-encoding");
         bool consumed = !chunked && !req.contentLength;
         auto expect = lower(req.get_header_value("expect"));

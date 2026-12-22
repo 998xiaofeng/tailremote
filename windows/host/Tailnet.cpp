@@ -1,4 +1,5 @@
 #include "Tailnet.h"
+#include "OfflineMode.h"
 #include "WinFs.h"
 #include <windows.h>
 #include <shlobj.h>
@@ -65,6 +66,13 @@ std::wstring executableDirectory() {
 bool tailscale(std::wstring args, std::string& output, std::string& err, TailnetErrKind* kindOut) {
     output.clear();
     if (kindOut) *kindOut = TailnetErrKind::None;
+    // LAN-only build: never launch the Tailscale CLI (online access removed).
+    if (offline::enabled()) {
+        offline::noteBlocked("tailscale-cli:" + std::string(args.begin(), args.end()));
+        if (kindOut) *kindOut = TailnetErrKind::Fatal;
+        err = "Online access is disabled in this build";
+        return false;
+    }
     auto fail = [&](TailnetErrKind kind, const char* msg) {
         if (kindOut) *kindOut = kind;
         err = msg;

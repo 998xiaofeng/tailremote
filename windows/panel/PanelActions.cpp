@@ -592,6 +592,10 @@ void activate(int id) {
         openPortPopover();
         return;
     }
+    case DirWhitelistBtn: {
+        openWhitelistDialog();
+        return;
+    }
     case DirAddrCombo: {
         std::vector<PopupMenuItem> items;
         for (size_t i = 0; i < model.directAddresses.size(); ++i) {

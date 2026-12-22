@@ -175,6 +175,34 @@ inline bool postSettings(const std::string &payload) {
     auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 2000, 2000, 2000, 4000);
     return conn && static_cast<bool>(request(conn, L"/api/settings", payload));
 }
+struct WhitelistConfig {
+    bool enabled = false;
+    std::vector<std::string> rules;
+};
+inline std::optional<WhitelistConfig> fetchWhitelist() {
+    auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 2000, 2000, 2000, 4000);
+    if (!conn) return std::nullopt;
+    auto doc = request(conn, L"/api/whitelist");
+    if (!doc || !doc.root().isObject()) return std::nullopt;
+    WhitelistConfig cfg;
+    cfg.enabled = doc.root().boolean("enabled", false);
+    doc.root()["rules"].forEachArray([&](tv::JsonVal item) {
+        if (item.isString()) cfg.rules.push_back(item.str());
+    });
+    return cfg;
+}
+inline std::optional<std::wstring> postWhitelist(bool enabled, const std::vector<std::string> &rules) {
+    auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 2000, 2000, 2000, 4000);
+    if (!conn) return L"Host unavailable";
+    auto body = tv::MutJsonDoc::object();
+    body.root().set("enabled", enabled);
+    auto arr = body.root().addArr("rules");
+    for (const auto &rule : rules) arr.push(rule);
+    std::string err;
+    if (!request(conn, L"/api/whitelist", body.dump(), &err))
+        return wide(err.empty() ? "host request failed" : err);
+    return std::nullopt;
+}
 inline std::optional<std::wstring> updateDirect(const std::string &payload) {
     auto conn = tv::http::connectDirect(L"127.0.0.1", apiPort(), 2000, 2000, 2000, 4000);
     if (!conn) return L"Host unavailable";

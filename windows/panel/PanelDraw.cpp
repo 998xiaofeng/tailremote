@@ -60,6 +60,15 @@ static void drawControl(int id) {
         COLORREF fill = pressed ? tint : hot ? btnHover : segTrack;
         fillRoundRect(0.0f, pxf(0.5f), pillW, pillH, pillH * 0.5f, fill, line, hot ? 0.9f : 0.0f, 1.0f);
         drawText(text, tf, 0.0f, 0.0f, pillW, float(bh), hot ? ink : muted, DWRITE_TEXT_ALIGNMENT_CENTER);
+    } else if (id == DirWhitelistBtn) {
+        auto text = controls[id].text;
+        auto *tf = fmtSmall.Get();
+        float tw = measureTextWidth(text, tf);
+        float pillW = std::min(float(bw), tw + pxf(14.0f));
+        float pillH = float(bh) - pxf(1.0f);
+        COLORREF fill = pressed ? tint : hot ? btnHover : segTrack;
+        fillRoundRect(0.0f, pxf(0.5f), pillW, pillH, pillH * 0.5f, fill, line, hot ? 0.9f : 0.0f, 1.0f);
+        drawText(text, tf, 0.0f, 0.0f, pillW, float(bh), hot ? ink : muted, DWRITE_TEXT_ALIGNMENT_CENTER);
     } else if (id == DirAddrCombo) {
         COLORREF fill = !enabled ? bg : pressed ? tint : hot ? btnHover : (darkMode ? RGB(42, 46, 54) : card);
         COLORREF edge = !enabled ? line : hot ? muted : line;
@@ -594,8 +603,8 @@ void paint() {
         rt->PushAxisAlignedClip(D2D1::RectF(0, float(px(82)-scrollY), float(client.right),
                                             pxf(82 + cardH)-scrollY), D2D1_ANTIALIAS_MODE_ALIASED);
         for (int id : {HostLabel, HintLabel, Copy, QR, TsOpenConsole, TsCopyAiBtn, DirectTitle, DirToggle,
-                       DirectSubtitle, DirCopyAiBtn, DirPortPill, DirAddrCombo, NoInterface, DirCopyBtn, DirResetBtn,
-                       DirQrBtn})
+                       DirectSubtitle, DirCopyAiBtn, DirPortPill, DirWhitelistBtn, DirAddrCombo, NoInterface,
+                       DirCopyBtn, DirResetBtn, DirQrBtn})
             drawControl(id);
         rt->PopAxisAlignedClip();
         drawControl(PeersTitle);

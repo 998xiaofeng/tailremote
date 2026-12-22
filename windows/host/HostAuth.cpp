@@ -1,5 +1,6 @@
 #include <winsock2.h>
 #include "HostInternal.h"
+#include "IpWhitelist.h"
 #include "WinFs.h"
 #include <iphlpapi.h>
 #include <tlhelp32.h>
@@ -285,6 +286,11 @@ void registerDirectAuth(http::Server& srv, HostState& state) {
     auto& mutex = state.mutex;
     auto& directCfg = state.directCfg;
     auto& authFailures = state.authFailures;
+    // Apply the IP allow-list at the socket-accept layer using the real peer
+    // address (never X-Forwarded-For). This is the Direct Network listener only.
+    srv.set_ip_gate([](const std::string& remoteAddr) {
+        return globalIpWhitelist().cachedPermits(remoteAddr);
+    });
     srv.set_pre_routing_handler([&](const Req& r, Res& res) {
         DirectConfig cfgCopy;
         {

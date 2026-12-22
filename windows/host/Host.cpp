@@ -4,6 +4,8 @@
 #include "mdns/DirectMdns.h"
 #include "DisplayModes.h"
 #include "Firewall.h"
+#include "IpWhitelist.h"
+#include "OfflineMode.h"
 #include "Service.h"
 #include "SettingsStore.h"
 #include "VirtualDisplay.h"
@@ -154,6 +156,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     } localKeyCleanup{persistLocalKey, state.localKey, localKeyOverride};
     state.web = std::move(web);
     state.directCfg = test ? DirectConfig{} : loadDirectConfig();
+    globalIpWhitelist().refresh(); // load LAN allow-list before any listener starts
     if (!test && state.directCfg.enabled && state.directCfg.token.empty()) {
         state.directCfg.token = generateDirectToken();
         if (!state.directCfg.token.empty()) saveDirectConfig(state.directCfg);
@@ -465,7 +468,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
 
     registerCommonRoutes(server, false, state);
     registerPeersRoute(server, state, progDisc, quitting, [&] {
-        if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
+        if (!test && !offline::enabled()) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
     });
     server.Post("/api/settings", [&](const Req& r,Res& res){
         if (!state.local(r) || test) return replyError(res, "Local settings required", 403);
@@ -478,6 +481,37 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         }
         auto outDoc = MutJsonDoc::object();
         outDoc.root().set("ok", true);
+        reply(res, outDoc);
+    });
+    // Runtime IP allow-list management (local management API only).
+    server.Get("/api/whitelist", [&](const Req& r, Res& res) {
+        if (!state.local(r) || test) return replyError(res, "Local settings required", 403);
+        auto snap = globalIpWhitelist().load();
+        auto outDoc = MutJsonDoc::object();
+        auto root = outDoc.root();
+        root.set("enabled", snap.enabled);
+        auto arr = root.addArr("rules");
+        for (const auto& rule : snap.rules) arr.push(rule.text);
+        reply(res, outDoc);
+    });
+    server.Post("/api/whitelist", [&](const Req& r, Res& res) {
+        if (!state.local(r) || test) return replyError(res, "Local settings required", 403);
+        auto bodyDoc = parseBody(r.body);
+        if (!bodyDoc || !bodyDoc.root().isObject()) return replyError(res, "Invalid JSON body", 400);
+        auto body = bodyDoc.root();
+        bool enabled = body.boolean("enabled", false);
+        std::vector<std::string> rules;
+        body["rules"].forEachArray([&](JsonVal item) {
+            if (item.isString()) rules.push_back(item.str());
+        });
+        std::string saveErr;
+        if (!globalIpWhitelist().save(enabled, rules, &saveErr)) {
+            return replyError(res, saveErr.empty() ? "Invalid allow-list" : saveErr, 400);
+        }
+        // Make the new rules take effect immediately for the HTTP and UDP gates.
+        globalIpWhitelist().refresh();
+        auto outDoc = MutJsonDoc::object();
+        outDoc.root().set("ok", true).set("enabled", enabled);
         reply(res, outDoc);
     });
     server.Post("/api/direct", [&](const Req& r, Res& res){
@@ -598,7 +632,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 powerActive = hasSessions;
                 if (powerActive) {
                     transfer.syncSequence();
-                    if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
+                    if (!test && !offline::enabled()) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
                 }
                 SetThreadExecutionState(powerActive
                     ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)
@@ -627,7 +661,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 rtc.ensureHevcSupported();
                 if (SUCCEEDED(hrCom)) CoUninitialize();
             }
-            if (!test && (ticks == 50 || ticks % 108000 == 0)) {
+            if (!test && !offline::enabled() && (ticks == 50 || ticks % 108000 == 0)) {
                 updaterMgr.checkAsync(resolvedLanguage(), skippedUpdateVersion());
             }
             if (hasSessions && ticks % 2 == 0) {

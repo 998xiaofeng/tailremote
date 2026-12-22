@@ -1,5 +1,6 @@
 #include "Updater.h"
 #include "UpdaterInternal.h"
+#include "../OfflineMode.h"
 #include "Firewall.h"
 #include "HttpClient.h"
 #include "I18n.h"
@@ -435,6 +436,12 @@ ApplyResult downloadAndApplyUpdate(const UpdateInfo& info,
                                    const std::function<void(ApplyStage)>& onStage,
                                    const std::function<void(double)>& onProgress) {
     ApplyResult res;
+    // LAN-only build: never download/install updates from the internet.
+    if (offline::enabled()) {
+        offline::noteBlocked("update-download");
+        res.error = "Updates are disabled in this build";
+        return res;
+    }
     if (info.urls.empty() || !detail::isValidSha256Hex(info.sha256)) {
         res.error = "Invalid update metadata";
         return res;

@@ -78,6 +78,7 @@ private:
     static void onTargetBitrateCb(void* ud, uint32_t bps);
     static void onDataChannelOpenCb(void* ud, const char* label);
     static void onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len);
+    static int allowPeerIpCb(void* ud, const char* ip);
 
     void closeSession();
     void configureStream(int fps, int maxBitrate);

@@ -133,6 +133,8 @@ add_library(host STATIC
   host/TailHTTP.cpp
   host/Tailnet.cpp
   host/SettingsStore.cpp
+  host/OfflineMode.cpp
+  host/IpWhitelist.cpp
   host/HttpClient.cpp
   host/Preferences.cpp
   host/Peer.cpp

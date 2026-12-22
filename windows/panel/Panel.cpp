@@ -482,6 +482,9 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
     wc.lpfnWndProc = vddProc;
     wc.lpszClassName = vddClass;
     RegisterClassW(&wc);
+    wc.lpfnWndProc = whitelistProc;
+    wc.lpszClassName = whitelistClass;
+    RegisterClassW(&wc);
     dpi = GetDpiForSystem();
     readScale();
     int frameX = GetSystemMetricsForDpi(SM_CXFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
@@ -536,13 +539,19 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
             DestroyWindow(vddWindow);
             continue;
         }
+        if (whitelistWindow && (msg.hwnd == whitelistWindow || IsChild(whitelistWindow, msg.hwnd)) &&
+            msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE && !dialogs.whitelistSaving) {
+            DestroyWindow(whitelistWindow);
+            continue;
+        }
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_F5) {
             refresh();
             beginDiscovery();
             continue;
         }
         if (!(portWindow && IsDialogMessageW(portWindow, &msg)) &&
-            !(vddWindow && IsDialogMessageW(vddWindow, &msg))) {
+            !(vddWindow && IsDialogMessageW(vddWindow, &msg)) &&
+            !(whitelistWindow && IsDialogMessageW(whitelistWindow, &msg))) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

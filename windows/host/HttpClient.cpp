@@ -1,13 +1,28 @@
 #include "HttpClient.h"
+#include "OfflineMode.h"
 #include "WinFs.h"
 #include <windows.h>
 #include <winhttp.h>
+#include <cwchar>
 #include <memory>
+#include <string>
 
 namespace tv::http {
 namespace {
 
 using HttpHandle = std::unique_ptr<void, decltype(&WinHttpCloseHandle)>;
+
+// Offline guard audit helper: host names and IP literals are ASCII. Convert a
+// wide host to a narrow string for logging without relying on locale conversions.
+static std::string narrowHostForLog(const wchar_t* s) {
+    if (!s) return "<null>";
+    std::string out;
+    for (; *s; ++s) {
+        const unsigned int ch = static_cast<unsigned int>(*s);
+        out.push_back(ch <= 0x7Fu ? static_cast<char>(ch) : '?');
+    }
+    return out;
+}
 
 struct CrackedUrl {
     std::wstring host;
@@ -64,6 +79,12 @@ bool openGetRequest(const std::wstring& url,
     auto u = crackUrl(url);
     if (!u.ok) {
         error = "Invalid URL";
+        return false;
+    }
+    // LAN-only build: block any outbound request whose target is not loopback.
+    if (offline::enabled() && !offline::isLoopbackHostW(u.host)) {
+        offline::noteBlocked("http-get:" + std::string(u.host.begin(), u.host.end()));
+        error = "Outbound internet access is disabled in this build";
         return false;
     }
     sessionOut = openSession(userAgent);
@@ -240,6 +261,11 @@ Session::~Session() {
 Connection Session::connect(const wchar_t* host, uint16_t port) const {
     Connection c;
     if (!session_) return c;
+    if (offline::enabled() && !offline::isLoopbackHostW(host ? std::wstring_view(host) : std::wstring_view{})) {
+        offline::noteBlocked("session-connect:" + narrowHostForLog(host));
+        c.lastError_ = ERROR_ACCESS_DENIED;
+        return c;
+    }
     c.conn_ = WinHttpConnect(session_, host, port, 0);
     if (!c.conn_) c.lastError_ = GetLastError();
     return c;
@@ -253,6 +279,11 @@ Connection connectDirect(const wchar_t* host,
                          int recvTimeoutMs,
                          const wchar_t* userAgent) {
     Connection c;
+    if (offline::enabled() && !offline::isLoopbackHostW(host ? std::wstring_view(host) : std::wstring_view{})) {
+        offline::noteBlocked("direct-connect:" + narrowHostForLog(host));
+        c.lastError_ = ERROR_ACCESS_DENIED;
+        return c;
+    }
     HINTERNET s = WinHttpOpen(userAgent, WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0);
     if (!s) {
         c.lastError_ = GetLastError();

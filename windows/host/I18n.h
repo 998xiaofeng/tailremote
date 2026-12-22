@@ -124,6 +124,15 @@ enum class Key {
     TimeHourAgoFmt,
     TimeDayAgoFmt,
 
+    // IP access allow-list (LAN-only hardened build)
+    WhitelistEntryLabel,
+    WhitelistTitle,
+    WhitelistEnableLabel,
+    WhitelistHint,
+    WhitelistSaveBtn,
+    WhitelistCancelBtn,
+    WhitelistInvalidRule,
+
     // English-only technical errors (non-English tables omit these and fall back to kEn)
     DirectStatusNoInterface,
     DevicesLoadFailed,

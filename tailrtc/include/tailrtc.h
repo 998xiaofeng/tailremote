@@ -27,6 +27,11 @@ typedef struct tailrtc_config_s {
     uint32_t min_bitrate_bps;
     uint16_t mtu;
     int tailscale_only; /* 0 = allow any peer (direct/loopback), 1 = Tailscale CGNAT/ULA only */
+    /* Optional peer allow-list gate. Called once per inbound UDP datagram with the
+     * normalized remote IP as a NUL-terminated string. Return 1 to process the
+     * packet, 0 to silently drop it. user_data is passed through unchanged.
+     * NULL (default) keeps legacy behavior (no filter). */
+    int (*allow_peer_ip)(void *user_data, const char *ip);
 } tailrtc_config_t;
 
 typedef struct tailrtc_video_frame_s {

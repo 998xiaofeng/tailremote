@@ -1,4 +1,5 @@
 #include "Session.h"
+#include "../IpWhitelist.h"
 #include "media/TimerResolution.h"
 #include "Service.h"
 #include "TailHTTP.h"
@@ -68,6 +69,10 @@ Session::Session(Rtc& rtc, Display display, int fps, int maxBitrate, bool showCu
     cfg.max_bitrate_bps = static_cast<uint32_t>(std::max(300000, maxBitrate_));
     cfg.mtu = 1200u;
     cfg.tailscale_only = 1;
+    // LAN allow-list gate for WebRTC/ICE: drop UDP datagrams from IPs outside
+    // the configured allow-list. This is the media-layer counterpart of the
+    // HTTP listener gate.
+    cfg.allow_peer_ip = &Session::allowPeerIpCb;
 
     transport_ = tailrtc_create(&cfg);
     if (!transport_) {
@@ -149,6 +154,20 @@ void Session::onDataChannelOpenCb(void* ud, const char* label) {
     auto* self = static_cast<Session*>(ud);
     if (label && std::strcmp(label, "mouse") == 0) return;
     self->dcOpen_.store(true, std::memory_order_release);
+}
+
+int Session::allowPeerIpCb(void* ud, const char* ip) {
+    (void)ud;
+    if (!ip || !*ip) return 0;
+    // tailrtc passes the normalized address; in dual-stack mode IPv4 peers are
+    // IPv4-mapped (::ffff:a.b.c.d). Convert that to plain dotted-quad so the
+    // allow-list sees the same text the HTTP layer does.
+    std::string peer(ip);
+    const char* kPrefix = "::ffff:";
+    if (peer.compare(0, 7, kPrefix) == 0) {
+        peer.erase(0, 7);
+    }
+    return globalIpWhitelist().cachedPermits(peer) ? 1 : 0;
 }
 
 void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) {

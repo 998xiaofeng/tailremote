@@ -139,6 +139,13 @@ constexpr char kEnBlob[] =
     "{n}m ago\0"
     "{n}h ago\0"
     "{n}d ago\0"
+    "Allow-list\0"
+    "IP Access Allow-list\0"
+    "Enable IP allow-list\0"
+    "Only these IPs can connect. One per line; IPv4, IPv6 and CIDR are supported. Leave empty to deny all remote IPs.\0"
+    "Save\0"
+    "Cancel\0"
+    "Invalid rule: {rule}\0"
     "Enabled, but no active network connection was found.\0"
     "Could not load devices. Press F5 to try again.\0"
     "The clipboard is busy. Please try again.\0"
@@ -239,7 +246,14 @@ constexpr char kZhHansBlob[] =
     "刚刚\0"
     "{n} 分钟前\0"
     "{n} 小时前\0"
-    "{n} 天前\0";
+    "{n} 天前\0"
+    "白名单\0"
+    "IP 访问白名单\0"
+    "启用 IP 白名单\0"
+    "仅允许下列 IP 连接。每行一条，支持 IPv4、IPv6 和 CIDR。留空则拒绝所有远程 IP。\0"
+    "保存\0"
+    "取消\0"
+    "无效规则：{rule}\0";
 
 constexpr char kZhHantBlob[] =
     "TailRemote\0"
@@ -327,7 +341,14 @@ constexpr char kZhHantBlob[] =
     "剛剛\0"
     "{n} 分鐘前\0"
     "{n} 小時前\0"
-    "{n} 天前\0";
+    "{n} 天前\0"
+    "白名單\0"
+    "IP 存取白名單\0"
+    "啟用 IP 白名單\0"
+    "僅允許下列 IP 連線。每行一筆，支援 IPv4、IPv6 與 CIDR。留空則拒絕所有遠端 IP。\0"
+    "儲存\0"
+    "取消\0"
+    "無效規則：{rule}\0";
 
 constexpr char kJaBlob[] =
     "TailRemote\0"
@@ -415,7 +436,14 @@ constexpr char kJaBlob[] =
     "たった今\0"
     "{n}分前\0"
     "{n}時間前\0"
-    "{n}日前\0";
+    "{n}日前\0"
+    "許可リスト\0"
+    "IP アクセス許可リスト\0"
+    "IP 許可リストを有効化\0"
+    "これらの IP のみ接続できます。1 行に 1 つ、IPv4 / IPv6 / CIDR に対応。空欄の場合はすべてのリモート IP を拒否します。\0"
+    "保存\0"
+    "キャンセル\0"
+    "無効なルール: {rule}\0";
 
 constexpr char kKoBlob[] =
     "TailRemote\0"
@@ -503,7 +531,14 @@ constexpr char kKoBlob[] =
     "방금 전\0"
     "{n}분 전\0"
     "{n}시간 전\0"
-    "{n}일 전\0";
+    "{n}일 전\0"
+    "허용 목록\0"
+    "IP 액세스 허용 목록\0"
+    "IP 허용 목록 사용\0"
+    "다음 IP만 연결할 수 있습니다. 한 줄에 하나, IPv4/IPv6/CIDR 지원. 비워 두면 모든 원격 IP를 거부합니다.\0"
+    "저장\0"
+    "취소\0"
+    "잘못된 규칙: {rule}\0";
 
 constexpr char kDeBlob[] =
     "TailRemote\0"
@@ -591,7 +626,14 @@ constexpr char kDeBlob[] =
     "gerade eben\0"
     "vor {n} Min.\0"
     "vor {n} Std.\0"
-    "vor {n} T.\0";
+    "vor {n} T.\0"
+    "Allowlist\0"
+    "IP-Zugriffsallowlist\0"
+    "IP-Allowlist aktivieren\0"
+    "Nur diese IPs dürfen verbinden. Eine pro Zeile; IPv4, IPv6 und CIDR werden unterstützt. Leer lassen, um alle entfernten IPs abzulehnen.\0"
+    "Speichern\0"
+    "Abbrechen\0"
+    "Ungültige Regel: {rule}\0";
 
 constexpr char kFrBlob[] =
     "TailRemote\0"
@@ -679,7 +721,14 @@ constexpr char kFrBlob[] =
     "à l’instant\0"
     "il y a {n} min\0"
     "il y a {n} h\0"
-    "il y a {n} j\0";
+    "il y a {n} j\0"
+    "Liste blanche\0"
+    "Liste blanche d'accès IP\0"
+    "Activer la liste blanche IP\0"
+    "Seules ces IP peuvent se connecter. Une par ligne ; IPv4, IPv6 et CIDR pris en charge. Laissez vide pour refuser toutes les IP distantes.\0"
+    "Enregistrer\0"
+    "Annuler\0"
+    "Règle invalide : {rule}\0";
 
 constexpr char kEsBlob[] =
     "TailRemote\0"
@@ -767,7 +816,14 @@ constexpr char kEsBlob[] =
     "ahora mismo\0"
     "hace {n} min\0"
     "hace {n} h\0"
-    "hace {n} d\0";
+    "hace {n} d\0"
+    "Lista blanca\0"
+    "Lista blanca de acceso IP\0"
+    "Habilitar lista blanca IP\0"
+    "Solo estas IP pueden conectarse. Una por línea; se admiten IPv4, IPv6 y CIDR. Deje vacío para denegar todas las IP remotas.\0"
+    "Guardar\0"
+    "Cancelar\0"
+    "Regla no válida: {rule}\0";
 
 constexpr char kPtBlob[] =
     "TailRemote\0"
@@ -855,7 +911,14 @@ constexpr char kPtBlob[] =
     "agora\0"
     "há {n} min\0"
     "há {n} h\0"
-    "há {n} d\0";
+    "há {n} d\0"
+    "Lista branca\0"
+    "Lista branca de acesso IP\0"
+    "Ativar lista branca IP\0"
+    "Apenas estes IPs podem conectar. Um por linha; IPv4, IPv6 e CIDR suportados. Deixe vazio para negar todos os IPs remotos.\0"
+    "Salvar\0"
+    "Cancelar\0"
+    "Regra inválida: {rule}\0";
 
 struct LocaleBlob {
     const char* data;

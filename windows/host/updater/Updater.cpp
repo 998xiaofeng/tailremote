@@ -1,5 +1,6 @@
 #include "Updater.h"
 #include "UpdaterInternal.h"
+#include "../OfflineMode.h"
 #include "HttpClient.h"
 #include "WinFs.h"
 #include <windows.h>
@@ -155,6 +156,13 @@ CheckResult checkForUpdates(const std::string& resolvedLang, bool manual,
                             const std::wstring& manifestUrlOverride) {
     CheckResult res;
     res.currentVersion = currentVersion();
+    // LAN-only build: never contact the update manifest server.
+    if (offline::enabled()) {
+        offline::noteBlocked("update-check");
+        res.ok = true;
+        res.updateAvailable = false;
+        return res;
+    }
 
     std::string body, err;
     const std::wstring url = manifestUrlOverride.empty() ? std::wstring(kManifestUrl) : manifestUrlOverride;

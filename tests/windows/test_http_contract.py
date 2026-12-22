@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 import unittest
 from urllib.parse import quote
 
@@ -136,6 +137,13 @@ class HTTPContract(unittest.TestCase):
     def direct(self, port=None, **fields):
         fields.setdefault('enabled', True)
         if port: fields['port'] = port
+        # This build removed random passcode generation; the password is always
+        # explicitly set. Map the legacy rotateToken test helper to a fresh fixed
+        # password, and give fresh enables a deterministic test password.
+        if fields.pop('rotateToken', False):
+            fields['setPassword'] = 'rotated-' + str(uuid.uuid4())
+        elif fields.get('enabled', True) and 'setPassword' not in fields:
+            fields['setPassword'] = 'test-' + str(uuid.uuid4())
         result = self.post('/api/direct', json.dumps(fields).encode())
         self.assertEqual(result[0], 200, result)
         return json.loads(result[2])
@@ -308,7 +316,7 @@ class HTTPContract(unittest.TestCase):
         with socket.socket() as held:
             held.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             held.bind(('0.0.0.0',0)); held.listen(); occupied=held.getsockname()[1]
-            r=self.post('/api/direct',json.dumps({'enabled':True,'port':occupied,'rotateToken':True}).encode()); self.assertEqual(r[0],500)
+            r=self.post('/api/direct',json.dumps({'enabled':True,'port':occupied,'setPassword':'rollback-test'}).encode()); self.assertEqual(r[0],500)
             self.assertEqual(self.request('/api/status',headers={'Cookie':'tr_direct='+token},port=q)[0],200)
         self.direct(enabled=False)
         with self.assertRaises(OSError): socket.create_connection(('127.0.0.1',q),timeout=1)

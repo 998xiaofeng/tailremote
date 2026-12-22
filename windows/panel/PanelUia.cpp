@@ -56,7 +56,7 @@ std::wstring automationIdFor(int id) {
 std::wstring nameFor(int id) {
     switch (id) {
     case TabTailscale: return L"Tailscale";
-    case TabDirect:    return L"LAN / VPN";
+    case TabDirect:    return (model.language == "zh-Hans" || model.language == "zh-Hant") ? L"局域网" : L"LAN";
     case WinMinBtn:    return L"Minimize";
     case WinCloseBtn:  return L"Close";
     case DirToggle:    return T(tv::i18n::Key::DirectCardTitle);

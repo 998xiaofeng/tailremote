@@ -60,23 +60,12 @@ std::wstring getText(HWND h) {
 }
 
 ShareTab loadShareTab() {
-    if (panel::isIsolated())
-        return ShareTab::Tailscale;
-    wchar_t buf[32]{};
-    DWORD sz = sizeof buf;
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\TailRemote", L"ShareTab", RRF_RT_REG_SZ, nullptr, buf, &sz) ==
-            ERROR_SUCCESS &&
-        _wcsicmp(buf, L"direct") == 0)
-        return ShareTab::Direct;
-    return ShareTab::Tailscale;
+    // LAN-only build: the Tailscale tab is removed, always show Direct (LAN).
+    return ShareTab::Direct;
 }
 
-void saveShareTab(ShareTab tab) {
-    if (panel::isIsolated())
-        return;
-    const wchar_t *val = tab == ShareTab::Direct ? L"direct" : L"tailscale";
-    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\TailRemote", L"ShareTab", REG_SZ, val,
-                    DWORD((wcslen(val) + 1) * sizeof(wchar_t)));
+void saveShareTab(ShareTab) {
+    // Single-mode panel: nothing to persist.
 }
 
 
@@ -188,16 +177,16 @@ void layout() {
     height = std::max(380, MulDiv(r.bottom, 9600, dpi * textScale));
     scrollY = std::clamp(scrollY, 0, maxContentScroll());
 
-    // Fixed header: Left status | Center segmented Tailscale/LAN tabs | Right minimize & close
-    constexpr int kSegW = 178, kSegH = 26;
+    // Fixed header: Left status | Center LAN mode indicator | Right minimize & close
+    constexpr int kSegW = 96, kSegH = 26;
     constexpr int statusX = 16;
     int segX = (width - kSegW) / 2;
     float stateTw = measureTextWidth(controls[StatusLabel].text, fmtSemiBold.Get()) / (float(dpi * textScale) / 9600.0f);
     int maxStateW = std::max(68, segX - statusX - 10);
     int statePillW = std::clamp(int(std::ceil(stateTw)) + 34, 68, std::min(compact() ? 104 : 124, maxStateW));
     put(StatusLabel, statusX, 12, statePillW, 25);
-    put(TabTailscale, segX + 2, 13, 86, kSegH - 4);
-    put(TabDirect, segX + 90, 13, 86, kSegH - 4);
+    put(TabTailscale, segX + 2, 13, kSegW - 4, kSegH - 4);
+    put(TabDirect, segX + 2, 13, kSegW - 4, kSegH - 4);
     put(WinMinBtn, width - 82, 8, 36, 32);
     put(WinCloseBtn, width - 44, 8, 36, 32);
 
@@ -294,7 +283,7 @@ struct RenderCache {
     bool initialized = false;
     std::string language;
     std::wstring tailscaleQrUrl;
-    ShareTab shareTab = ShareTab::Tailscale;
+    ShareTab shareTab = ShareTab::Direct;
     bool tsActive = false;
     bool dirActive = false;
     bool directError = false;
@@ -335,6 +324,7 @@ void render(bool forceLayout) {
     if (!window || !IsWindow(window))
         return;
 
+    shareTab = ShareTab::Direct; // LAN-only build: Tailscale tab removed
     auto &c = renderCache;
     bool needLayout = forceLayout || !c.initialized;
     bool needHeaderRedraw = false;
@@ -403,7 +393,9 @@ void render(bool forceLayout) {
         needLayout = true;
     }
 
-    const bool showTs = (shareTab == ShareTab::Tailscale);
+    showIfChanged(TabTailscale, false);
+    showIfChanged(TabDirect, true);
+    const bool showTs = false;
     const bool httpsReq = isTailscaleHttpsRequired();
     const bool tsUnexpected = isTailscaleUnexpectedError();
     if (httpsReq != c.httpsReq || tsUnexpected != c.tsUnexpected) {

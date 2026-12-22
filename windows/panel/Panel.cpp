@@ -5,7 +5,7 @@ namespace panel_ui {
 Snapshot model{};
 HWND mainWindow = nullptr;
 HWND hotButton = nullptr;
-ShareTab shareTab = ShareTab::Tailscale;
+ShareTab shareTab = ShareTab::Direct;
 std::vector<Control> controls(FirstPeer);
 int hovered = 0, pressedControl = 0, focused = 0;
 int pressedPeerRelay = -1;
@@ -45,7 +45,7 @@ int width = 520, height = 434;
 std::optional<QrCode> qr;
 
 static std::vector<int> focusOrder() {
-    std::vector<int> order{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
+    std::vector<int> order{WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
                            TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
     for (int id = FirstPeer; id < int(controls.size()); ++id) order.push_back(id);
     order.insert(order.end(), {FooterVersion, RemoteUnlock, Login});
@@ -121,11 +121,11 @@ static LRESULT onCreate(HWND w) {
     ensureD2D();
     colors();
     shareTab = loadShareTab();
-    currentCardH = (shareTab == ShareTab::Tailscale) ? 120.0f : 72.0f;
+    currentCardH = 72.0f;
     targetCardH = currentCardH;
     toggleAnim = model.directEnabled ? 1.0f : 0.0f;
 
-    tabAnim = shareTab == ShareTab::Direct ? 1.f : 0.f;
+    tabAnim = 1.f;
     MARGINS margins{0, 0, 1, 0};
     DwmExtendFrameIntoClientArea(w, &margins);
     tooltipHwnd = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP,

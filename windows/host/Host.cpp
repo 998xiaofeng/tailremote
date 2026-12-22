@@ -190,7 +190,11 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     auto& idleSince = state.idleSince;
 
     auto syncMdnsLocked = [&] {
-        if (test || options || quitting) {
+        // LAN-only hardened build: never advertise the service over mDNS/DNS-SD.
+        // Advertising publishes the machine name, LAN address and the direct port
+        // to every device on the network, which is exactly what this build must
+        // not do. Peers connect with an explicit address instead.
+        if (test || options || quitting || offline::enabled()) {
             directMdns.stop();
             return;
         }

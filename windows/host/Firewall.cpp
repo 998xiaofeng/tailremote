@@ -137,10 +137,21 @@ bool isUnrestrictedString(Bstr& val, const wchar_t* wildcard = L"*") {
     return !val || !*val || _wcsicmp(val, wildcard) == 0;
 }
 
+// The inbound rules of this build are scoped to the local subnet ("LocalSubnet")
+// so that neither the direct port nor the per-session media port is reachable —
+// or even visibly open — from outside the LAN.
+bool firewallRemoteScopeMatches(std::wstring_view actual, std::wstring_view expected) {
+    if (actual.empty() || expected.empty()) return false;
+    const std::wstring act(actual);
+    const std::wstring exp(expected);
+    return _wcsicmp(act.c_str(), exp.c_str()) == 0;
+}
+
 bool ruleMatches(INetFwRule* rule,
                  const std::wstring& programPath,
                  long protocol,
-                 std::wstring_view expectedLocalPorts) {
+                 std::wstring_view expectedLocalPorts,
+                 std::wstring_view expectedRemoteAddresses) {
     if (!rule) return false;
     VARIANT_BOOL enabled = VARIANT_FALSE;
     NET_FW_RULE_DIRECTION dir = NET_FW_RULE_DIR_OUT;
@@ -166,7 +177,11 @@ bool ruleMatches(INetFwRule* rule,
     }
     if (FAILED(rule->get_RemotePorts(remotePorts.put())) || !isUnrestrictedString(remotePorts)) return false;
     if (FAILED(rule->get_LocalAddresses(localAddrs.put())) || !isUnrestrictedString(localAddrs)) return false;
-    if (FAILED(rule->get_RemoteAddresses(remoteAddrs.put())) || !isUnrestrictedString(remoteAddrs)) return false;
+    if (FAILED(rule->get_RemoteAddresses(remoteAddrs.put()))) return false;
+    if (!firewallRemoteScopeMatches(remoteAddrs ? std::wstring_view(remoteAddrs) : std::wstring_view{},
+                                    expectedRemoteAddresses)) {
+        return false;
+    }
     if (FAILED(rule->get_ServiceName(serviceName.put())) || !isUnrestrictedString(serviceName)) return false;
     if (FAILED(rule->get_InterfaceTypes(ifaceTypes.put())) || !isUnrestrictedString(ifaceTypes, L"All")) return false;
     VARIANT ifaces;
@@ -182,7 +197,8 @@ bool addAllowRule(INetFwRules* rules,
                   const wchar_t* name,
                   const std::wstring& programPath,
                   long protocol,
-                  const std::wstring& localPorts) {
+                  const std::wstring& localPorts,
+                  const std::wstring& remoteAddresses) {
     ComPtr<INetFwRule> rule;
     if (FAILED(CoCreateInstance(__uuidof(NetFwRule), nullptr, CLSCTX_INPROC_SERVER,
                                 IID_PPV_ARGS(&rule))) || !rule) {
@@ -197,6 +213,10 @@ bool addAllowRule(INetFwRules* rules,
     if (!localPorts.empty() && localPorts != L"*") {
         Bstr bPorts(localPorts);
         if (!bPorts || FAILED(rule->put_LocalPorts(bPorts))) return false;
+    }
+    if (!remoteAddresses.empty()) {
+        Bstr bRemote(remoteAddresses);
+        if (!bRemote || FAILED(rule->put_RemoteAddresses(bRemote))) return false;
     }
     if (FAILED(rule->put_Direction(NET_FW_RULE_DIR_IN))) return false;
     if (FAILED(rule->put_Action(NET_FW_ACTION_ALLOW))) return false;
@@ -242,6 +262,8 @@ bool ensureFirewallRules(const std::wstring& programPath, std::optional<uint16_t
         if (cfg.enabled && isValidDirectPort(cfg.port)) tcpPort = cfg.port;
     }
     const std::wstring tcpPortStr = formatDirectTcpLocalPorts(tcpPort);
+    // Only the local LAN may reach the inbound ports of this process.
+    const std::wstring lanScope = L"LocalSubnet";
 
     ComScope com;
     if (!com.ok) return false;
@@ -271,11 +293,11 @@ bool ensureFirewallRules(const std::wstring& programPath, std::optional<uint16_t
                                 hasLegacy = true;
                             } else if (_wcsicmp(name, kUdpRuleName) == 0) {
                                 ++udpTotal;
-                                if (ruleMatches(rule.Get(), target, NET_FW_IP_PROTOCOL_UDP, L"*")) ++udpMatches;
+                                if (ruleMatches(rule.Get(), target, NET_FW_IP_PROTOCOL_UDP, L"*", lanScope)) ++udpMatches;
                             } else if (_wcsicmp(name, kTcpRuleName) == 0) {
                                 ++tcpTotal;
                                 if (!tcpPortStr.empty() &&
-                                    ruleMatches(rule.Get(), target, NET_FW_IP_PROTOCOL_TCP, tcpPortStr)) {
+                                    ruleMatches(rule.Get(), target, NET_FW_IP_PROTOCOL_TCP, tcpPortStr, lanScope)) {
                                     ++tcpMatches;
                                 }
                             }
@@ -291,15 +313,21 @@ bool ensureFirewallRules(const std::wstring& programPath, std::optional<uint16_t
     if (hasLegacy) removeRulesByName(rules.Get(), kLegacyRuleName);
 
     bool ok = true;
-    if (udpTotal != 1 || udpMatches != 1) {
+    // Media (WebRTC) uses an ephemeral UDP port, so the UDP rule cannot name a
+    // port. It is therefore only created while Direct Network is enabled, and is
+    // always limited to the local subnet.
+    const bool wantUdp = !tcpPortStr.empty();
+    if (!wantUdp) {
+        if (udpTotal > 0) removeRulesByName(rules.Get(), kUdpRuleName);
+    } else if (udpTotal != 1 || udpMatches != 1) {
         removeRulesByName(rules.Get(), kUdpRuleName);
-        ok = addAllowRule(rules.Get(), kUdpRuleName, target, NET_FW_IP_PROTOCOL_UDP, L"*") && ok;
+        ok = addAllowRule(rules.Get(), kUdpRuleName, target, NET_FW_IP_PROTOCOL_UDP, L"*", lanScope) && ok;
     }
     if (tcpPortStr.empty()) {
         if (tcpTotal > 0) removeRulesByName(rules.Get(), kTcpRuleName);
     } else if (tcpTotal != 1 || tcpMatches != 1) {
         removeRulesByName(rules.Get(), kTcpRuleName);
-        ok = addAllowRule(rules.Get(), kTcpRuleName, target, NET_FW_IP_PROTOCOL_TCP, tcpPortStr) && ok;
+        ok = addAllowRule(rules.Get(), kTcpRuleName, target, NET_FW_IP_PROTOCOL_TCP, tcpPortStr, lanScope) && ok;
     }
     return ok;
 }

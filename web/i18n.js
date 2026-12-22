@@ -13,9 +13,13 @@ export const SUPPORTED_LOCALES = [
 ];
 
 const SUPPORTED_SET = new Set(SUPPORTED_LOCALES);
-const DEFAULT_CDN_BASE = 'https://dl.tailremote.com/i18n';
+// LAN-only hardened build: translation packs are shipped with the host and are
+// loaded from the same origin (`/i18n/<lang>.json`). No remote CDN is contacted;
+// the page makes no request to any address other than the host it was served by.
+const DEFAULT_LOCALE_BASE = '/i18n';
 const DEFAULT_FETCH_TIMEOUT_MS = 4000;
 const STORAGE_PREFIX = 'tailremote.i18n.';
+const FALLBACK_LANGUAGE = 'zh-Hans';
 
 const EN_DICT = {
   "stage.aria": "Remote desktop",
@@ -243,7 +247,7 @@ function resolveBaseUrl() {
   if (typeof custom === 'string' && custom.trim()) {
     return custom.trim().replace(/\/+$/, '');
   }
-  return DEFAULT_CDN_BASE;
+  return DEFAULT_LOCALE_BASE;
 }
 
 function resolveTimeoutMs() {
@@ -294,11 +298,11 @@ function matchSupportedLanguage(raw) {
 }
 
 export function normalizeLanguage(raw) {
-  return matchSupportedLanguage(raw) ?? 'en';
+  return matchSupportedLanguage(raw) ?? FALLBACK_LANGUAGE;
 }
 
 export function detectBrowserLanguage() {
-  if (typeof navigator === 'undefined') return 'en';
+  if (typeof navigator === 'undefined') return FALLBACK_LANGUAGE;
   const list = Array.isArray(navigator.languages) && navigator.languages.length
     ? navigator.languages
     : (navigator.language ? [navigator.language] : []);
@@ -306,7 +310,7 @@ export function detectBrowserLanguage() {
     const matched = matchSupportedLanguage(raw);
     if (matched) return matched;
   }
-  return 'en';
+  return FALLBACK_LANGUAGE;
 }
 
 currentLang = detectBrowserLanguage();

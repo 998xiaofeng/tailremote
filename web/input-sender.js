@@ -565,6 +565,13 @@ export function inputSender(channel, mouseChannel) {
       view.setUint16(5, hasPos ? toU16(event.y) : 0, true);
       view.setFloat32(7, Number.isFinite(event.amount) ? event.amount : 0, true);
       channel.send(buf);
+    } else if (event.type === 'sas') {
+      // Secure Attention Sequence (Ctrl+Alt+Del): the host expects the plain
+      // text token "sas" on the reliable data channel and answers with
+      // BIN_SAS_RESULT. Without this branch the request was silently dropped.
+      flushMoveReliable();
+      flushWheel(true);
+      channel.send('sas');
     } else if (event.type === 'text' && typeof event.text === 'string' && event.text.length > 0) {
       flushMoveReliable();
       flushWheel(true);
